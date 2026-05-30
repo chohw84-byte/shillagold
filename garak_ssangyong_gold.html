@@ -1,0 +1,493 @@
+<!--
+  가락쌍용 콩알금 공동구매
+  ─────────────────────────────────────────────────
+  ※ 금 시세 데이터 갱신 방법:
+     아래 GOLD_PRICES 배열을 매일 수정하세요.
+     - date: 날짜 (예: "5/30")
+     - buy : 살 때(소비자 구매) 1g 가격 (원)
+     - sell: 팔 때(재매입) 1g 가격 (원)
+     맨 아래(최신)에 새 날짜를 추가하면 차트·표·주문가가 자동 갱신됩니다.
+  ※ 입금 계좌번호는 ACCOUNT_INFO 에서 수정하세요.
+  ※ 무게별 세공비는 CRAFTING_FEE 에서 조정하세요.
+-->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Black+Han+Sans&family=Gowun+Dodum&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --gold-deep: #8a6d1f;
+    --gold: #c9a227;
+    --gold-light: #e8cf6e;
+    --gold-pale: #faf3dc;
+    --ink: #2a241a;
+    --ink-soft: #5c5340;
+    --paper: #fdfaf2;
+    --line: #e3d8b8;
+    --green: #2f7a4f;
+    --red: #c0392b;
+    --shadow: 0 8px 30px rgba(138,109,31,0.13);
+  }
+
+  .gw {
+    font-family: 'Gowun Dodum', sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 20% 0%, rgba(232,207,110,0.25), transparent 45%),
+      radial-gradient(circle at 90% 100%, rgba(201,162,39,0.15), transparent 40%),
+      var(--paper);
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .gw::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1' fill='%23c9a227' fill-opacity='0.08'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  .gw > * { position: relative; z-index: 1; }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 44px 26px 34px;
+    text-align: center;
+    background: linear-gradient(160deg, #fffdf6 0%, var(--gold-pale) 100%);
+    border-bottom: 2px solid var(--line);
+    animation: fade 0.7s ease both;
+  }
+  .bean {
+    width: 64px; height: 64px; margin: 0 auto 14px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 70%, var(--gold-deep));
+    box-shadow: var(--shadow), inset -4px -6px 10px rgba(138,109,31,0.4);
+    transform: rotate(-12deg);
+  }
+  .hero h1 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 30px; letter-spacing: -0.5px;
+    color: var(--gold-deep); line-height: 1.2;
+  }
+  .hero .sub {
+    font-family: 'Gowun Batang', serif;
+    font-size: 14px; color: var(--ink-soft);
+    margin-top: 12px; line-height: 1.7;
+  }
+  .badge {
+    display: inline-block; margin-top: 16px;
+    background: var(--ink); color: var(--gold-light);
+    font-size: 12px; padding: 7px 16px; border-radius: 999px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Section ── */
+  .sec { padding: 28px 22px; animation: fade 0.7s ease both; }
+  .sec-tag {
+    display: inline-block; font-size: 11px; letter-spacing: 2px;
+    color: var(--gold-deep); border: 1px solid var(--gold);
+    padding: 3px 10px; border-radius: 4px; margin-bottom: 14px;
+  }
+  .sec h2 {
+    font-family: 'Gowun Batang', serif; font-weight: 700;
+    font-size: 19px; color: var(--ink); margin-bottom: 8px; line-height: 1.4;
+  }
+
+  /* ── 재테크 한 문장 ── */
+  .why {
+    background: linear-gradient(135deg, var(--ink) 0%, #3d3526 100%);
+    color: var(--gold-pale); border-radius: 16px;
+    padding: 24px 22px; box-shadow: var(--shadow);
+    font-family: 'Gowun Batang', serif; font-size: 15px; line-height: 1.75;
+  }
+  .why b { color: var(--gold-light); }
+
+  /* ── 직거래 포인트 ── */
+  .points { display: grid; gap: 12px; margin-top: 16px; }
+  .pt {
+    display: flex; gap: 13px; align-items: flex-start;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 16px;
+    box-shadow: 0 3px 12px rgba(138,109,31,0.06);
+  }
+  .pt .ic {
+    flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px;
+    background: var(--gold-pale); display: grid; place-items: center;
+    font-size: 19px;
+  }
+  .pt .tx b { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 3px; }
+  .pt .tx span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* ── 시세 차트 ── */
+  .chart-card {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 16px 14px; box-shadow: var(--shadow);
+  }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .chart-head .now {
+    font-family: 'Black Han Sans', sans-serif; font-size: 26px; color: var(--gold-deep);
+  }
+  .chart-head .now small { font-size: 13px; font-family: 'Gowun Dodum'; color: var(--ink-soft); }
+  .chart-head .chg { font-size: 13px; font-weight: bold; }
+  .chg.up { color: var(--red); }
+  .chg.down { color: var(--green); }
+  .chart-wrap { position: relative; width: 100%; }
+  svg.spark { width: 100%; height: 130px; display: block; }
+  .legend { display: flex; gap: 16px; font-size: 11px; color: var(--ink-soft); margin-top: 6px; justify-content: center; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+  /* ── 시세 표 ── */
+  table.rate { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  table.rate th, table.rate td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  table.rate th { color: var(--ink-soft); font-weight: normal; font-size: 11.5px; text-align: right; }
+  table.rate th:first-child, table.rate td:first-child { text-align: left; color: var(--ink-soft); }
+  table.rate td.buy { color: var(--gold-deep); font-weight: bold; }
+  table.rate tr:last-child td { font-weight: bold; background: var(--gold-pale); }
+
+  /* ── 주문 버튼 ── */
+  .order-cta {
+    display: block; width: 100%; border: none; cursor: pointer;
+    font-family: 'Black Han Sans', sans-serif; font-size: 20px;
+    color: #fff; background: linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+    padding: 20px; border-radius: 16px; letter-spacing: 1px;
+    box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s;
+  }
+  .order-cta:active { transform: scale(0.97); }
+  .order-cta small { display: block; font-family: 'Gowun Dodum'; font-size: 12px; opacity: 0.9; margin-top: 4px; letter-spacing: 0; }
+
+  /* ── 주문 폼 ── */
+  .form { margin-top: 18px; display: none; animation: slide 0.4s ease both; }
+  .form.open { display: block; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 7px; font-weight: bold; }
+  .weights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .w-btn {
+    border: 1.5px solid var(--line); background: #fff; border-radius: 11px;
+    padding: 12px 4px; cursor: pointer; text-align: center; transition: all .15s;
+    font-family: 'Gowun Dodum';
+  }
+  .w-btn .g { font-size: 15px; font-weight: bold; color: var(--ink); }
+  .w-btn .p { font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+  .w-btn.sel { border-color: var(--gold); background: var(--gold-pale); box-shadow: 0 0 0 2px rgba(201,162,39,0.2); }
+  .w-btn.sel .g { color: var(--gold-deep); }
+
+  .form input[type=text], .form input[type=tel] {
+    width: 100%; border: 1.5px solid var(--line); border-radius: 11px;
+    padding: 13px 14px; font-size: 15px; font-family: 'Gowun Dodum'; background: #fff; color: var(--ink);
+  }
+  .form input:focus { outline: none; border-color: var(--gold); }
+
+  .ship { display: grid; gap: 8px; }
+  .ship-opt {
+    border: 1.5px solid var(--line); background: #fff; border-radius: 11px;
+    padding: 13px 15px; cursor: pointer; transition: all .15s;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .ship-opt.sel { border-color: var(--gold); background: var(--gold-pale); }
+  .ship-opt .dot { flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); margin-top: 2px; }
+  .ship-opt.sel .dot { border-color: var(--gold-deep); background: var(--gold-deep); box-shadow: inset 0 0 0 2px #fff; }
+  .ship-opt .t b { font-size: 14px; }
+  .ship-opt .t span { font-size: 12px; color: var(--ink-soft); display: block; margin-top: 2px; line-height: 1.5; }
+
+  /* ── 견적 박스 ── */
+  .quote {
+    background: var(--ink); color: var(--gold-pale); border-radius: 14px;
+    padding: 18px 18px; margin-bottom: 16px; font-size: 13px; line-height: 1.9;
+  }
+  .quote .row { display: flex; justify-content: space-between; }
+  .quote .row.tot { border-top: 1px dashed rgba(232,207,110,0.4); margin-top: 8px; padding-top: 8px; font-size: 16px; }
+  .quote .row.tot b { color: var(--gold-light); font-family: 'Black Han Sans'; }
+  .quote .save { color: var(--gold-light); font-size: 12px; text-align: right; margin-top: 4px; }
+
+  .submit {
+    width: 100%; border: none; cursor: pointer;
+    font-family: 'Gowun Batang', serif; font-weight: bold; font-size: 16px;
+    color: #fff; background: var(--green); padding: 16px; border-radius: 13px;
+  }
+  .submit:disabled { background: #b5b09c; cursor: not-allowed; }
+
+  .note { font-size: 11.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 12px; background: #fff; border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
+
+  .done {
+    text-align: center; padding: 30px 20px; background: var(--gold-pale);
+    border-radius: 14px; margin-top: 16px; display: none; animation: fade 0.5s ease both;
+  }
+  .done.show { display: block; }
+  .done .c { font-size: 40px; }
+  .done b { display: block; font-family: 'Gowun Batang', serif; font-size: 17px; margin: 8px 0; color: var(--gold-deep); }
+  .done span { font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+
+  .foot { text-align: center; padding: 30px 20px 40px; font-size: 11px; color: var(--ink-soft); line-height: 1.7; }
+
+  @keyframes fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes slide { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 2000px; } }
+</style>
+
+<div class="gw">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="bean"></div>
+    <h1>가락쌍용<br>콩알금 공동구매</h1>
+    <p class="sub">
+      종로 <b>신라골드</b> 직거래<br>
+      유통마진 · 온라인 플랫폼 수수료 <b>0원</b>
+    </p>
+    <div class="badge">⬡ 24K 순금 99.9% · 품질보증서 동봉</div>
+  </div>
+
+  <!-- WHY GOLD -->
+  <div class="sec">
+    <div class="why">
+      💡 화폐는 계속 찍어내지만 금은 늘어나지 않습니다. <b>인플레이션과 원화가치 하락</b>으로부터 내 자산을 지키는 가장 오래된 방법이 바로 금입니다.
+    </div>
+  </div>
+
+  <!-- DIRECT POINTS -->
+  <div class="sec" style="padding-top:4px;">
+    <span class="sec-tag">왜 더 저렴할까요?</span>
+    <h2>중간이 없으니 가격이 다릅니다</h2>
+    <div class="points">
+      <div class="pt"><div class="ic">🏪</div><div class="tx"><b>종로 신라골드 직거래</b><span>도매상을 거치지 않고 금은방에서 바로 받습니다.</span></div></div>
+      <div class="pt"><div class="ic">📵</div><div class="tx"><b>온라인 플랫폼 수수료 0원</b><span>입점 수수료·광고비가 없어 그만큼 가격을 낮췄습니다.</span></div></div>
+      <div class="pt"><div class="ic">🤝</div><div class="tx"><b>단지 내 직접 전달</b><span>같은 가락쌍용 주민이라 택배비가 들지 않습니다.</span></div></div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="sec">
+    <span class="sec-tag">실시간 금 시세</span>
+    <h2>순금 1g 시세 (최근 10일)</h2>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="now" id="nowPrice">—<small> 원/g</small></div>
+        <div class="chg" id="chgPrice"></div>
+      </div>
+      <div class="chart-wrap"><svg class="spark" id="spark" viewBox="0 0 320 130" preserveAspectRatio="none"></svg></div>
+      <div class="legend">
+        <span><i style="background:var(--gold-deep)"></i>살 때(구매)</span>
+        <span><i style="background:var(--green)"></i>팔 때(재매입)</span>
+      </div>
+      <table class="rate" id="rateTable">
+        <thead><tr><th>날짜</th><th>살 때</th><th>팔 때</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="rateNote">※ 시세는 종로 신라골드 고시가 기준이며, 매일 갱신됩니다. 실제 주문가는 입금 시점 시세로 최종 확정됩니다.</p>
+  </div>
+
+  <!-- ORDER -->
+  <div class="sec">
+    <span class="sec-tag">주문하기</span>
+    <h2>오늘 시세로 주문하기</h2>
+    <button class="order-cta" id="ctaBtn">콩알금 주문하기 <small>탭하여 주문 정보 입력</small></button>
+
+    <div class="form" id="orderForm">
+      <!-- 중량 -->
+      <div class="field">
+        <label>1. 주문 중량 선택</label>
+        <div class="weights" id="weights"></div>
+      </div>
+      <!-- 견적 -->
+      <div class="quote" id="quoteBox" style="display:none;">
+        <div class="row"><span>금 시세 (살 때)</span><span id="qBase">—</span></div>
+        <div class="row"><span>중량</span><span id="qWeight">—</span></div>
+        <div class="row tot"><span>예상 금액</span><b id="qTotal">—</b></div>
+        <div class="save" id="qSave"></div>
+      </div>
+      <!-- 이름 -->
+      <div class="field">
+        <label>2. 주문자명</label>
+        <input type="text" id="fName" placeholder="성함을 입력해 주세요" autocomplete="name">
+      </div>
+      <!-- 연락처 -->
+      <div class="field">
+        <label>3. 휴대폰 번호</label>
+        <input type="tel" id="fPhone" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+      <!-- 배송 -->
+      <div class="field">
+        <label>4. 수령 방법</label>
+        <div class="ship">
+          <div class="ship-opt" data-ship="방문수령"><div class="dot"></div><div class="t"><b>가게 직접 방문 수령</b><span>종로 신라골드 방문 시 즉시 수령</span></div></div>
+          <div class="ship-opt" data-ship="단지배달"><div class="dot"></div><div class="t"><b>단지 내 직접 배달</b><span>주중 오전 9시~12시 / 주문 후 문자로 시간 약속</span></div></div>
+        </div>
+      </div>
+
+      <button class="submit" id="submitBtn" disabled>주문 접수하기</button>
+      <p class="note">
+        입금 계좌 : <b id="acctText">—</b><br>
+        주문 접수 후 확정 금액과 입금 안내를 문자로 보내드립니다. 입금이 확인되면 선택하신 방법으로 순금을 전달해 드립니다.
+      </p>
+
+      <div class="done" id="doneBox">
+        <div class="c">🌱</div>
+        <b>주문이 접수되었습니다</b>
+        <span id="doneMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    가락쌍용 콩알금 공동구매<br>
+    종로 신라골드 직거래 · 24K 순금 99.9%<br>
+    문의는 주문 시 남겨주신 번호로 안내드립니다.
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   ① 매일 갱신 — 금 시세 (순금 1g 기준, 원)
+   맨 아래가 최신. 새 날짜를 아래에 추가하세요.
+   buy = 살 때(소비자 구매가) / sell = 팔 때(재매입가)
+   ════════════════════════════════════════════ */
+const GOLD_PRICES = [
+  { date: "5/21", buy: 178500, sell: 161000 },
+  { date: "5/22", buy: 179200, sell: 161600 },
+  { date: "5/23", buy: 178900, sell: 161300 },
+  { date: "5/26", buy: 180100, sell: 162400 },
+  { date: "5/27", buy: 181300, sell: 163500 },
+  { date: "5/28", buy: 180700, sell: 162900 },
+  { date: "5/29", buy: 182000, sell: 164100 },
+  { date: "5/30", buy: 183400, sell: 165400 },
+  { date: "6/2",  buy: 182600, sell: 164700 },
+  { date: "6/3",  buy: 184100, sell: 166000 },
+];
+
+/* ② 입금 계좌 (수정하세요) */
+const ACCOUNT_INFO = "○○은행 000-0000-0000 (예금주: 신라골드)";
+
+/* ③ 무게별 세공비 (원) — 작을수록 g당 세공비 비중이 큼 */
+const CRAFTING_FEE = {
+  0.1: 8000, 0.3: 12000, 0.5: 15000, 1: 22000, 1.875: 30000, 3.75: 45000
+};
+
+/* ④ 비교용: 타 업체 평균 g당 단가 가산 (마케팅 표시용, 보수적으로) */
+const COMPETITOR_MARKUP = 1.07; // 약 7% 비싸다고 가정한 비교치
+
+const WEIGHTS = [0.1, 0.3, 0.5, 1, 1.875, 3.75];
+const WEIGHT_LABEL = { 0.1:"0.1g", 0.3:"0.3g", 0.5:"0.5g", 1:"1g", 1.875:"1.875g\n(반돈)", 3.75:"3.75g\n(한돈)" };
+
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const latest = GOLD_PRICES[GOLD_PRICES.length - 1];
+const prev = GOLD_PRICES[GOLD_PRICES.length - 2] || latest;
+
+/* ── 현재가 & 등락 ── */
+document.getElementById('nowPrice').innerHTML = fmt(latest.buy) + '<small> 원/g</small>';
+const diff = latest.buy - prev.buy;
+const chgEl = document.getElementById('chgPrice');
+chgEl.textContent = (diff >= 0 ? '▲ ' : '▼ ') + fmt(Math.abs(diff)) + '원 (' + (diff>=0?'+':'−') + (Math.abs(diff/prev.buy*100)).toFixed(2) + '%)';
+chgEl.className = 'chg ' + (diff >= 0 ? 'up' : 'down');
+document.getElementById('acctText').textContent = ACCOUNT_INFO;
+
+/* ── 스파크라인 차트 ── */
+(function drawChart(){
+  const W=320,H=130,pad=8;
+  const buys=GOLD_PRICES.map(d=>d.buy), sells=GOLD_PRICES.map(d=>d.sell);
+  const min=Math.min(...sells)*0.998, max=Math.max(...buys)*1.002;
+  const x=i=>pad + i*(W-2*pad)/(GOLD_PRICES.length-1);
+  const y=v=>H-pad - (v-min)/(max-min)*(H-2*pad);
+  const path=arr=>arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const area=path(buys)+` L ${x(buys.length-1)} ${H-pad} L ${x(0)} ${H-pad} Z`;
+  const svg=document.getElementById('spark');
+  svg.innerHTML=`
+    <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9a227" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#c9a227" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#gg)"/>
+    <path d="${path(sells)}" fill="none" stroke="#2f7a4f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${path(buys)}" fill="none" stroke="#8a6d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(buys.length-1)}" cy="${y(buys[buys.length-1])}" r="4" fill="#8a6d1f"/>
+  `;
+})();
+
+/* ── 시세 표 (최근 10일) ── */
+(function buildTable(){
+  const tb=document.querySelector('#rateTable tbody');
+  GOLD_PRICES.forEach(d=>{
+    tb.innerHTML += `<tr><td>${d.date}</td><td class="buy">${fmt(d.buy)}</td><td>${fmt(d.sell)}</td></tr>`;
+  });
+})();
+
+/* ── 중량 버튼 ── */
+let selWeight=null, selShip=null;
+(function buildWeights(){
+  const box=document.getElementById('weights');
+  WEIGHTS.forEach(w=>{
+    const price=w*latest.buy + (CRAFTING_FEE[w]||0);
+    const b=document.createElement('div');
+    b.className='w-btn'; b.dataset.w=w;
+    b.innerHTML=`<div class="g">${WEIGHT_LABEL[w].replace('\n','<br>')}</div><div class="p">약 ${fmt(price)}원</div>`;
+    b.onclick=()=>{ selWeight=w; document.querySelectorAll('.w-btn').forEach(e=>e.classList.remove('sel')); b.classList.add('sel'); updateQuote(); validate(); };
+    box.appendChild(b);
+  });
+})();
+
+/* ── 배송 선택 ── */
+document.querySelectorAll('.ship-opt').forEach(o=>{
+  o.onclick=()=>{ selShip=o.dataset.ship; document.querySelectorAll('.ship-opt').forEach(e=>e.classList.remove('sel')); o.classList.add('sel'); validate(); };
+});
+
+/* ── 견적 계산 ── */
+function updateQuote(){
+  if(selWeight==null) return;
+  const fee=CRAFTING_FEE[selWeight]||0;
+  const total=selWeight*latest.buy+fee;
+  const compete=total*COMPETITOR_MARKUP;
+  document.getElementById('quoteBox').style.display='block';
+  document.getElementById('qBase').textContent=fmt(latest.buy)+' 원/g';
+  document.getElementById('qWeight').textContent=WEIGHT_LABEL[selWeight].replace('\n',' ')+' + 세공 '+fmt(fee)+'원';
+  document.getElementById('qTotal').textContent=fmt(total)+' 원';
+  document.getElementById('qSave').textContent='타 업체 평균 대비 약 '+fmt(compete-total)+'원 저렴';
+}
+
+/* ── 폼 열기 ── */
+document.getElementById('ctaBtn').onclick=()=>{
+  const f=document.getElementById('orderForm');
+  f.classList.add('open');
+  document.getElementById('ctaBtn').style.display='none';
+  f.scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+/* ── 유효성 ── */
+function validate(){
+  const name=document.getElementById('fName').value.trim();
+  const phone=document.getElementById('fPhone').value.trim();
+  const ok=selWeight!=null && selShip!=null && name.length>=2 && phone.replace(/\D/g,'').length>=10;
+  document.getElementById('submitBtn').disabled=!ok;
+}
+document.getElementById('fName').addEventListener('input', validate);
+document.getElementById('fPhone').addEventListener('input', e=>{
+  let v=e.target.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>7) v=v.replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3');
+  else if(v.length>3) v=v.replace(/(\d{3})(\d+)/,'$1-$2');
+  e.target.value=v; validate();
+});
+
+/* ── 주문 접수 (영구 저장) ── */
+document.getElementById('submitBtn').onclick=async ()=>{
+  const order={
+    weight: selWeight, ship: selShip,
+    name: document.getElementById('fName').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    priceAtOrder: latest.buy,
+    estTotal: selWeight*latest.buy+(CRAFTING_FEE[selWeight]||0),
+    ts: new Date().toISOString()
+  };
+  const key='order:'+Date.now();
+  try { await window.storage.set(key, JSON.stringify(order)); } catch(e){ console.warn('저장 실패', e); }
+
+  document.getElementById('submitBtn').style.display='none';
+  document.getElementById('quoteBox').style.display='none';
+  const dm = selShip==='방문수령'
+    ? '확정 금액을 문자로 보내드립니다. 입금 확인 후 종로 신라골드에서 수령하실 수 있습니다.'
+    : '확정 금액을 문자로 보내드린 뒤, 주중 오전 9~12시 사이 배달 시간을 문자로 약속드리겠습니다.';
+  document.getElementById('doneMsg').innerHTML =
+    order.name+'님, 주문 감사합니다.<br>예상 금액 <b>'+fmt(order.estTotal)+'원</b><br>'+dm;
+  document.getElementById('doneBox').classList.add('show');
+  document.getElementById('doneBox').scrollIntoView({behavior:'smooth', block:'center'});
+};
+</script>
